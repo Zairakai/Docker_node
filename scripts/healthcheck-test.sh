@@ -21,8 +21,8 @@ log_error() { echo -e "${RED}[TEST-HEALTH]${NC} $1" >&2; }
 log_step() { echo -e "${BLUE}[TEST-HEALTH]${NC} $1"; }
 
 increment_check() { CHECKS_TOTAL=$((CHECKS_TOTAL + 1)); }
-pass_check() { CHECKS_PASSED=$((CHECKS_PASSED + 1)); log_info "✓ $1"; }
-fail_check() { EXIT_CODE=1; log_error "✗ $1"; }
+pass_check() { CHECKS_PASSED=$((CHECKS_PASSED + 1)); log_info "$1"; }
+fail_check() { EXIT_CODE=1; log_error "$1"; }
 
 run_dev_health_check() {
   log_step "Running development health check..."
@@ -46,7 +46,8 @@ check_testing_frameworks() {
   increment_check
   if command -v vitest >/dev/null 2>&1; then
     local version
-    version=$(vitest --version 2>/dev/null | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "")
+    version=$(vitest --version 2>/dev/null \
+      | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "")
     pass_check "vitest (${version:-unknown})"
   else
     fail_check "vitest not installed"
@@ -68,7 +69,9 @@ check_testing_config() {
   increment_check
   if [ -f "/usr/local/etc/node-config.json" ]; then
     if node -e "
-      const config = JSON.parse(require('fs').readFileSync('/usr/local/etc/node-config.json', 'utf8'));
+      const fs = require('fs');
+      const config = JSON.parse(
+        fs.readFileSync('/usr/local/etc/node-config.json', 'utf8'));
       if (config.environment !== 'test') process.exit(1);
     " 2>/dev/null; then
       pass_check "Test node-config.json is valid"
@@ -124,7 +127,8 @@ perform_testing_health_check() {
   if [ "$EXIT_CODE" -eq 0 ] && [ "$DEV_HEALTH_PASSED" = true ]; then
     log_info "Overall status: HEALTHY (Testing Ready)"
   else
-    log_error "Overall status: UNHEALTHY ($((CHECKS_TOTAL - CHECKS_PASSED)) check(s) failed)"
+    log_error "Overall status: UNHEALTHY" \
+      "($((CHECKS_TOTAL - CHECKS_PASSED)) check(s) failed)"
   fi
 
   return "$EXIT_CODE"

@@ -1,8 +1,9 @@
-# ================================
 # NODE.JS - DOCKER IMAGE CI/CD
-# ================================
+# ================
 
 workflow:
+  auto_cancel:
+    on_new_commit: interruptible
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_COMMIT_TAG
@@ -24,6 +25,10 @@ stages:
   - security-audit
   - version-check
 
+# A new commit cancels the running checks of the branch; the publishing jobs set interruptible: false.
+default:
+  interruptible: true
+
 variables:
   # Project metadata
   IMAGE_NAME: "node"
@@ -33,19 +38,11 @@ variables:
   # Security scanning configuration
   SECRET_DETECTION_EXCLUDED_PATHS: "docs/,tests/"
 
-  CRANE_VERSION: "v0.22.1"
+  # The images of the tools (ALPINE_IMAGE, HADOLINT_IMAGE, KANIKO_IMAGE, SHELLCHECK_IMAGE, RELEASE_CLI_IMAGE,
+  # NODE_IMAGE, PHP_ALPINE_IMAGE) and CRANE_VERSION are variables of the zairakai/dockers group.
 
-  # Docker image versions
-  ALPINE_IMAGE: "alpine:3.24"
-  HADOLINT_IMAGE: "hadolint/hadolint:v2.15.1-alpine"
-  KANIKO_IMAGE: "gcr.io/kaniko-project/executor:v1.23.2-debug"
-  NODE_IMAGE: "node:24.21.0-alpine"
-  RELEASE_CLI_IMAGE: "registry.gitlab.com/gitlab-org/release-cli:v0.24.0"
-  SHELLCHECK_IMAGE: "koalaman/shellcheck-alpine:v0.11.0"
-
-# ================================
 # SECURITY STAGE
-# ================================
+# ================
 include:
   - template: Security/Secret-Detection.gitlab-ci.yml
   # Scheduled-only jobs (Trivy audit of published images, version check
@@ -81,27 +78,82 @@ tag-format:
         echo "ERROR: the tag \"$CI_COMMIT_TAG\" does not match $VERSION_TAG_REGEX."
         exit 1
       fi
-      # The images only take a final version: a pre-release would move latest, MAJOR and MINOR
-      case "$CI_COMMIT_TAG" in
-        *-*)
-          echo "ERROR: the tag \"$CI_COMMIT_TAG\" is a pre-release. The images only take X.Y.Z."
-          exit 1
-          ;;
-      esac
       echo "Tag $CI_COMMIT_TAG: format OK"
 
-# ================================
+# The tag is the version of the base image of the Dockerfile (24.22.2), or that version with a
+# revision (24.22.2-1); a pre-release is refused. The check is the script of the tooling submodule.
+tag-version:
+  stage: security
+  image: ${ALPINE_IMAGE}
+  variables:
+    GIT_SUBMODULE_STRATEGY: normal
+    VERSION_ENV: "NODE_VERSION"
+  rules:
+    - if: $CI_COMMIT_TAG
+  before_script:
+    - apk add --no-cache bash curl jq
+    - |
+      curl -fL "https://github.com/google/go-containerregistry/releases/download/${CRANE_VERSION}/go-containerregistry_Linux_x86_64.tar.gz" -o /tmp/go-containerregistry.tar.gz
+      tar -xzf /tmp/go-containerregistry.tar.gz -C /tmp
+      mv /tmp/crane /usr/local/bin/crane
+  script:
+    - bash tools/zairakai/.gitlab/scripts/check-tag-version.sh
+
 # VALIDATION STAGE
-# ================================
+# ================
 validate:dockerfile:
   stage: validate
   image: ${HADOLINT_IMAGE}
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - Dockerfile
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
   script:
     - hadolint Dockerfile
+
+# The tool image variables of the group must name the base image of the Dockerfile.
+validate:versions:
+  stage: validate
+  image: ${ALPINE_IMAGE}
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - Dockerfile
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+  script:
+    - |
+      version="$(sed -n 's/^ARG NODE_VERSION=//p' Dockerfile | head -n1)"
+      if [ -z "$version" ]; then
+        echo "ERROR: no ARG NODE_VERSION in the Dockerfile."
+        exit 1
+      fi
+      if [ "${NODE_IMAGE}" != "node:${version}-alpine" ]; then
+        echo "ERROR: NODE_IMAGE is \"${NODE_IMAGE}\" (group zairakai/dockers), the Dockerfile asks for \"node:${version}-alpine\"."
+        exit 1
+      fi
+      echo "NODE_IMAGE matches the Dockerfile: ${version}"
 
 validate:markdownlint:
   stage: validate
   image: ${NODE_IMAGE}
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - "**/*.md"
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+  variables:
+    npm_config_cache: ${CI_PROJECT_DIR}/.npm
+  cache:
+    key: npm-markdownlint
+    paths:
+      - .npm/
   before_script:
     - npm install -g markdownlint-cli2
   script:
@@ -110,6 +162,13 @@ validate:markdownlint:
 validate:shellcheck:
   stage: validate
   image: ${SHELLCHECK_IMAGE}
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - "**/*.sh"
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
   before_script:
     - apk add --no-cache bash findutils
   script:
@@ -117,27 +176,35 @@ validate:shellcheck:
       set -e
       FILES="$(find tools scripts -type f -name '*.sh' 2>/dev/null || true)"
       if [ -z "$FILES" ]; then
-        echo "ℹ️  No shell scripts found, skipping shellcheck"
+        echo "ℹ No shell scripts found, skipping shellcheck"
         exit 0
       fi
-      echo "🔍 Shellcheck files:"
+      echo "Shellcheck files:"
       echo "$FILES"
       shellcheck --severity=warning $FILES
 
-# ================================
 # TEST STAGE
-# ================================
+# ================
 test:bats:
   stage: test
-  image: ${NODE_IMAGE}
+  image:
+    name: ${BATS_IMAGE}
+    entrypoint: [""]
   needs:
-    - validate:dockerfile
-    - validate:markdownlint
-    - validate:shellcheck
+    - job: validate:dockerfile
+      optional: true
+    - job: validate:markdownlint
+      optional: true
+    - job: validate:versions
+      optional: true
+    - job: validate:shellcheck
+      optional: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
   before_script:
     - apk add --no-cache bash git coreutils findutils make jq
-    - git clone --depth 1 https://github.com/bats-core/bats-core.git /tmp/bats
-    - /tmp/bats/install.sh /usr/local
   script:
     - bats --recursive tests/
   artifacts:
@@ -146,23 +213,70 @@ test:bats:
       - tests/**/*.log
     expire_in: 1 day
 
-# ================================
 # BUILD STAGE
-# ================================
+# ================
+# Builds the stages without pushing: a change of the Dockerfile, of the scripts or of the configuration
+# is checked in the merge request, not at the tag. The registry cache is read, never written.
+.build-check-template:
+  stage: build
+  interruptible: true
+  image:
+    name: ${KANIKO_IMAGE}
+    entrypoint: [""]
+  needs:
+    - test:bats
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - Dockerfile
+        - "scripts/**/*"
+        - "config/**/*"
+  before_script:
+    - |
+      mkdir -p /kaniko/.docker
+      echo "{\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf '%s:%s' "${CI_REGISTRY_USER}" "${CI_JOB_TOKEN}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+  script:
+    - |
+      /kaniko/executor \
+        --no-push \
+        --no-push-cache \
+        --use-new-run \
+        --cleanup \
+        --snapshot-mode=redo \
+        --compressed-caching=false \
+        --cache=true \
+        --cache-repo="${GITLAB_REGISTRY_IMAGE}" \
+        --context "${CI_PROJECT_DIR}" \
+        --dockerfile "${CI_PROJECT_DIR}/Dockerfile" \
+        --target "${TARGET}"
+
+build:check:prod:
+  extends: .build-check-template
+  variables:
+    TARGET: prod
+
+build:check:test:
+  extends: .build-check-template
+  variables:
+    TARGET: test
+
 .build-template:
+  interruptible: false
   stage: build
   image:
     name: ${KANIKO_IMAGE}
     entrypoint: [""]
   needs:
     - test:bats
+    - tag-format
+    - tag-version
   before_script:
     - |
       mkdir -p /kaniko/.docker
       echo "{\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf '%s:%s' "${CI_REGISTRY_USER}" "${CI_JOB_TOKEN}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
 
       echo "━━━━━━━━━━━━━━━━"
-      echo "🔧 Authentication configured"
+      echo "Authentication configured"
       echo "━━━━━━━━━━━━━━━━"
       echo "→ Registry: ${CI_REGISTRY}"
       echo "→ Project: ${GITLAB_REGISTRY_IMAGE}"
@@ -174,12 +288,12 @@ test:bats:
       MINOR="${VERSION%.*}"
 
       if ! grep -q "AS ${TARGET}" Dockerfile; then
-        echo "❌ ERROR: Dockerfile does not define stage '${TARGET}'"
+        echo "ERROR: Dockerfile does not define stage '${TARGET}'"
         exit 1
       fi
 
       echo "━━━━━━━━━━━━━━━━"
-      echo "🐳 Building ${TARGET} stage"
+      echo "Building ${TARGET} stage"
       echo "━━━━━━━━━━━━━━━━"
       echo "→ Target: ${TARGET}"
       echo "→ Version: ${VERSION}${SUFFIX}"
@@ -209,7 +323,7 @@ test:bats:
         --destination "${GITLAB_REGISTRY_IMAGE}:latest${SUFFIX}"
 
       echo ""
-      echo "✅ Build complete"
+      echo "Build complete"
 
 build:prod:
   extends: .build-template
@@ -217,7 +331,7 @@ build:prod:
     TARGET: prod
     SUFFIX: ""
   rules:
-    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9.]+$/
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9]+(\.[0-9]+){2}(-[0-9]+)?$/
 
 build:dev:
   extends: .build-template
@@ -225,7 +339,7 @@ build:dev:
     TARGET: dev
     SUFFIX: "-dev"
   rules:
-    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9.]+$/
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9]+(\.[0-9]+){2}(-[0-9]+)?$/
 
 build:test:
   extends: .build-template
@@ -233,21 +347,29 @@ build:test:
     TARGET: test
     SUFFIX: "-test"
   rules:
-    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9.]+$/
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9]+(\.[0-9]+){2}(-[0-9]+)?$/
 
-# ================================
 # SCAN STAGE
-# ================================
+# ================
 .scan-template:
+  interruptible: false
   stage: scan
-  image: ${ALPINE_IMAGE}
+  image:
+    name: aquasec/trivy:${TRIVY_VERSION}
+    entrypoint: [""]
+  variables:
+    TRIVY_USERNAME: ${CI_REGISTRY_USER}
+    TRIVY_PASSWORD: ${CI_JOB_TOKEN}
+    TRIVY_CACHE_DIR: ${CI_PROJECT_DIR}/.trivycache
+  cache:
+    key: trivy-db
+    paths:
+      - .trivycache/
   before_script:
-    - apk add --no-cache curl bash jq docker-cli
-    - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
-    - echo "${CI_JOB_TOKEN}" | docker login -u "${CI_REGISTRY_USER}" --password-stdin "${CI_REGISTRY}"
+    - apk add --no-cache jq
   script:
     - |
-      echo "🔒 Security Scanning (GitLab Registry)"
+      echo "Security Scanning (GitLab Registry)"
       echo "→ Image: ${GITLAB_REGISTRY_IMAGE}:${IMAGE_TAG}"
       echo ""
 
@@ -262,19 +384,19 @@ build:test:
       CRITICAL=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL")] | length' trivy-report-${TARGET}.json)
 
       if [ "${CRITICAL}" -gt 0 ]; then
-        echo "❌ CRITICAL vulnerabilities found - BLOCKING PROMOTION"
+        echo "CRITICAL vulnerabilities found - BLOCKING PROMOTION"
         echo ""
-        echo "🔍 Top 10 Critical:"
+        echo "Top 10 Critical:"
         jq -r '.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL") | "  - \(.VulnerabilityID): \(.PkgName) \(.InstalledVersion) → \(.FixedVersion // "no fix")"' trivy-report-${TARGET}.json | head -n 10
         exit 1
       fi
 
       HIGH=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "HIGH")] | length' trivy-report-${TARGET}.json)
       if [ "${HIGH}" -gt 10 ]; then
-        echo "⚠️  HIGH vulnerabilities (${HIGH}) exceed threshold (10)"
+        echo " HIGH vulnerabilities (${HIGH}) exceed threshold (10)"
         echo "   Proceeding but review recommended"
       else
-        echo "✅ Security scan passed - ready for promotion"
+        echo "Security scan passed - ready for promotion"
       fi
   artifacts:
     paths:
@@ -284,7 +406,7 @@ build:test:
     expire_in: 1 month
     when: always
   rules:
-    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9.]+$/
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9]+(\.[0-9]+){2}(-[0-9]+)?$/
 
 scan:prod:
   extends: .scan-template
@@ -310,10 +432,10 @@ scan:test:
     TARGET: test
     IMAGE_TAG: "latest-test"
 
-# ================================
 # PROMOTE STAGE
-# ================================
+# ================
 .promote-template:
+  interruptible: false
   stage: promote
   image: ${ALPINE_IMAGE}
   before_script:
@@ -345,10 +467,10 @@ scan:test:
       done
 
       echo ""
-      echo "✅ Promotion complete"
+      echo "Promotion complete"
       echo "   Images available at: https://hub.docker.com/r/${DOCKERHUB_IMAGE}/tags"
   rules:
-    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9.]+$/
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9]+(\.[0-9]+){2}(-[0-9]+)?$/
 
 promote:prod:
   extends: .promote-template
@@ -374,11 +496,11 @@ promote:test:
     TARGET: test
     SUFFIX: "-test"
 
-# ================================
 # GITLAB RELEASE
-# ================================
+# ================
 release:create-gitlab-release:
   stage: release
+  interruptible: false
   image: ${RELEASE_CLI_IMAGE}
   needs:
     - promote:prod
@@ -388,7 +510,7 @@ release:create-gitlab-release:
     - apk add --no-cache git bash
   script:
     - |
-      echo "🚀 Creating GitLab Release"
+      echo "Creating GitLab Release"
       VERSION="${CI_COMMIT_TAG}"
       echo "Tag     : ${CI_COMMIT_TAG}"
       echo "Version : ${VERSION}"
@@ -396,11 +518,11 @@ release:create-gitlab-release:
       release-cli create \
         --tag-name "${CI_COMMIT_TAG}" \
         --name "Release ${CI_COMMIT_TAG}" \
-        --description "Node.js 24 Docker image — zairakai/node:${VERSION}" \
+        --description "Node.js 24 Docker image - zairakai/node:${VERSION}" \
         --assets-link "{\"name\":\"Docker Hub - Test Image\",\"url\":\"https://hub.docker.com/r/zairakai/node/tags?name=${VERSION}-test\"}" \
         --assets-link "{\"name\":\"Docker Hub - Dev Image\",\"url\":\"https://hub.docker.com/r/zairakai/node/tags?name=${VERSION}-dev\"}" \
         --assets-link "{\"name\":\"Docker Hub - Production Image\",\"url\":\"https://hub.docker.com/r/zairakai/node/tags?name=${VERSION}\"}"
       echo ""
-      echo "✅ GitLab Release created"
+      echo "GitLab Release created"
   rules:
-    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9.]+$/
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX && $CI_COMMIT_TAG =~ /^[0-9]+(\.[0-9]+){2}(-[0-9]+)?$/

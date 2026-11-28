@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.png" width="720" alt="Zairakai Node.js 24 Docker Image: lightweight, secure and optimized Node.js images" />
+</p>
+
 # Zairakai Node.js 24 Docker Image
 
 [![Main][pipeline-main-badge]][pipeline-main-link]
@@ -31,14 +35,15 @@ Production-ready Node.js 24 images with multi-stage builds for production, devel
 - TypeScript toolchain (`tsc`, `ts-node`)
 - Hot reload with `nodemon`
 - Process manager with `pm2`
-- Build tools: git, make, g++, python3, curl
-- Debug port `9229` exposed
+- Build tools: git, openssh-client, make, g++, build-base, python3, curl, unzip, vim, jq, gnupg
+- `markdownlint-cli2` for Markdown checks
+- Ports `9229` (debug) and `24678` exposed
 - `typedoc` - auto-generated API docs from TypeScript source
 
 ### Test Stage (`test`)
 
 - All development features
-- Vitest + coverage tooling
+- Vitest with coverage tooling (`@vitest/coverage-v8`, `c8`)
 - Pre-created `~/test-results/` and `~/coverage/` directories
 
 ## Quick Start
@@ -52,12 +57,18 @@ docker run -d --name node-app -p 3000:3000 zairakai/node:latest node server.js
 
 | Version | Production | Development | Test |
 | --- | --- | --- | --- |
-| **Major** | `zairakai/node:24-prod` | `zairakai/node:24-dev` | `zairakai/node:24-test` |
+| **Patch** | `zairakai/node:24.22.2` | `zairakai/node:24.22.2-dev` | `zairakai/node:24.22.2-test` |
+| **Minor** | `zairakai/node:24.22` | `zairakai/node:24.22-dev` | `zairakai/node:24.22-test` |
+| **Major** | `zairakai/node:24` | `zairakai/node:24-dev` | `zairakai/node:24-test` |
 | **Latest** | `zairakai/node:latest` | `zairakai/node:latest-dev` | `zairakai/node:latest-test` |
+
+The tag is the version of Node.js the image contains (`24.22.2`). A new build of the same Node.js version
+gets a revision: `24.22.2-1`, `24.22.2-2`... Its Docker Hub tags (`24.22`, `24` and `latest`) move with it.
 
 ## Usage
 
-### Production
+<details>
+<summary>Production</summary>
 
 ```yaml
 # docker-compose.yml
@@ -70,7 +81,10 @@ services:
       - NODE_ENV=production
 ```
 
-### Development
+</details>
+
+<details>
+<summary>Development</summary>
 
 ```yaml
 services:
@@ -86,7 +100,10 @@ services:
     command: npm run dev
 ```
 
-### Docker Compose with Laravel Backend
+</details>
+
+<details>
+<summary>Docker Compose with Laravel Backend</summary>
 
 ```yaml
 services:
@@ -106,15 +123,20 @@ services:
       - ./backend:/var/www/html
 ```
 
+</details>
+
 ## Configuration
 
-### Environment Variables
+<details>
+<summary>Environment Variables</summary>
 
 | Variable | Default | Description |
 | -------- | ------- | ----------- |
 | `NODE_ENV` | `production` | Node environment |
 | `NODE_OPTIONS` | `--max-old-space-size=512` | V8 heap options |
 | `NPM_CONFIG_CACHE` | `/tmp/.npm` | npm cache location |
+
+</details>
 
 ## Health Check
 
@@ -134,7 +156,8 @@ docker inspect --format='{{.State.Health.Status}}' <container-id>
 - Docker
 - GNU Make (optional, for running tests)
 
-### Clone the Repository
+<details>
+<summary>Clone the Repository</summary>
 
 This repository uses Git submodules for shared tooling. Clone with:
 
@@ -148,7 +171,10 @@ cd node
 git submodule update --init --recursive
 ```
 
-### Update Submodules
+</details>
+
+<details>
+<summary>Update Submodules</summary>
 
 To update the `tooling` submodule to the latest version:
 
@@ -156,7 +182,10 @@ To update the `tooling` submodule to the latest version:
 git submodule update --remote --merge
 ```
 
-### Build Images Locally
+</details>
+
+<details>
+<summary>Build Images Locally</summary>
 
 ```bash
 # Build production image
@@ -169,7 +198,10 @@ docker build --target dev -t zairakai/node:local-dev .
 docker build --target test -t zairakai/node:local-test .
 ```
 
-### Run Tests
+</details>
+
+<details>
+<summary>Run Tests</summary>
 
 ```bash
 # Run BATS tests (requires submodules)
@@ -179,7 +211,10 @@ make bats
 bats tests/
 ```
 
-### CI/CD Pipeline
+</details>
+
+<details>
+<summary>CI/CD Pipeline</summary>
 
 The project uses GitLab CI/CD with the following stages:
 
@@ -189,7 +224,43 @@ The project uses GitLab CI/CD with the following stages:
 4. **Build** - Multi-stage Docker builds (prod/dev/test)
 5. **Release** - Automated releases with changelog
 
+</details>
+
 ---
+
+## Testing
+
+```bash
+make quality           # Markdownlint, ShellCheck and Hadolint
+make bats              # All BATS tests
+make ci-local          # Validation, quality checks and tests
+```
+
+<details>
+<summary>All test targets</summary>
+
+| Command | Description |
+| ------- | ----------- |
+| `make quality` | Linting and validation |
+| `make bats` | BATS test suite |
+| `make bats-unit` | Unit tests only |
+| `make validate` | Configuration files and scripts |
+| `make validate-all` | Validation and quality checks |
+| `make ci-local` | Validation, quality checks and tests |
+
+See [docs/TESTING.md](docs/TESTING.md) for the test structure and [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for the configuration files.
+
+</details>
+
+## Quick Reference
+
+```bash
+make help              # All available commands
+make quality           # Run all quality checks
+make bats              # Run the BATS tests
+make ci-full           # Quality checks and tests
+make ci-local          # Complete local validation
+```
 
 ## Security
 
@@ -208,7 +279,7 @@ See [SECURITY.md](SECURITY.md) for the security policy.
 
 ---
 
-**Made with ❤️ by [Zairakai][dockers]**
+Made by [Zairakai][dockers]
 
 <!-- Reference Links -->
 [pipeline-main-badge]: https://gitlab.com/zairakai/dockers/node/badges/main/pipeline.svg?ignore_skipped=true&key_text=Main

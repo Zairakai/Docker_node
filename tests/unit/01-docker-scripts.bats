@@ -3,9 +3,8 @@
 bats_require_minimum_version 1.5.0
 load "../helpers/common"
 
-# =============================================================================
-# Docker scripts — existence, permissions, and shebang validation
-# =============================================================================
+# Docker scripts - existence, permissions, and shebang validation
+# ================
 
 @test "entrypoint.sh exists" {
   assert_file_exists "${PROJECT_ROOT}/scripts/entrypoint.sh"

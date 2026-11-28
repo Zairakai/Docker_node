@@ -1,15 +1,15 @@
 {
   "default": true,
+  "MD013": false,
   "MD024": {
     "siblings_only": true
   },
-  "MD013": {
-    "line_length": 120,
-    "code_blocks": false,
-    "tables": false
-  },
   "MD033": {
-    "allowed_elements": ["details", "summary", "kbd", "sub", "sup"]
+    "allowed_elements": ["details", "summary", "kbd", "br", "img", "a", "p"]
   },
-  "MD041": true
+  "MD040": false,
+  "MD041": false,
+  "MD060": {
+    "style": "compact"
+  }
 }

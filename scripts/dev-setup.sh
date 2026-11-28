@@ -10,10 +10,11 @@ readonly RED='\033[0;31m'
 readonly BLUE='\033[0;34m'
 readonly NC='\033[0m'
 
-log_info()  { echo -e "${GREEN}[DEV-SETUP]${NC} $(date '+%Y-%m-%d %H:%M:%S') - $1"; }
-log_warn()  { echo -e "${YELLOW}[DEV-SETUP]${NC} $(date '+%Y-%m-%d %H:%M:%S') - $1" >&2; }
-log_error() { echo -e "${RED}[DEV-SETUP]${NC} $(date '+%Y-%m-%d %H:%M:%S') - $1" >&2; }
-log_step()  { echo -e "${BLUE}[DEV-SETUP]${NC} $(date '+%Y-%m-%d %H:%M:%S') - $1"; }
+timestamp() { date '+%Y-%m-%d %H:%M:%S'; }
+log_info()  { echo -e "${GREEN}[DEV-SETUP]${NC} $(timestamp) - $1"; }
+log_warn()  { echo -e "${YELLOW}[DEV-SETUP]${NC} $(timestamp) - $1" >&2; }
+log_error() { echo -e "${RED}[DEV-SETUP]${NC} $(timestamp) - $1" >&2; }
+log_step()  { echo -e "${BLUE}[DEV-SETUP]${NC} $(timestamp) - $1"; }
 
 setup_git_config() {
   log_step "Setting up Git configuration..."
@@ -187,7 +188,7 @@ verify_setup() {
     log_info "All required tools are available"
     return 0
   else
-    log_warn "$errors tool(s) missing — verify image build"
+    log_warn "$errors tool(s) missing - verify image build"
     return 1
   fi
 }

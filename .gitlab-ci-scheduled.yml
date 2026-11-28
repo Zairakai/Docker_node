@@ -1,6 +1,5 @@
-# ================================
 # SCHEDULED SECURITY SCAN
-# ================================
+# ================
 # Pipeline déclenché par un schedule pour scanner les images latest
 # Configure dans: CI/CD > Schedules > New schedule
 # Recommended: Daily at 2 AM
@@ -11,18 +10,24 @@ stages:
 
 variables:
   DOCKERHUB_IMAGE: "zairakai/node"
-  ALPINE_IMAGE: "alpine:latest"
 
 .scan-latest-template:
   stage: security-audit
-  image: ${ALPINE_IMAGE}
+  image:
+    name: aquasec/trivy:${TRIVY_VERSION}
+    entrypoint: [""]
+  variables:
+    TRIVY_CACHE_DIR: ${CI_PROJECT_DIR}/.trivycache
+  cache:
+    key: trivy-db
+    paths:
+      - .trivycache/
   before_script:
-    - apk add --no-cache curl bash jq
-    - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+    - apk add --no-cache bash jq
   script:
     - |
       echo "━━━━━━━━━━━━━━━━"
-      echo "🔒 Scheduled Security Audit: ${IMAGE_TAG}"
+      echo "Scheduled Security Audit: ${IMAGE_TAG}"
       echo "━━━━━━━━━━━━━━━━"
       echo ""
 
@@ -45,7 +50,7 @@ variables:
       MEDIUM=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "MEDIUM")] | length' trivy-audit-${TARGET}.json)
 
       echo ""
-      echo "📊 Vulnerability Summary:"
+      echo "Vulnerability Summary:"
       echo "   Critical: ${CRITICAL}"
       echo "   High:     ${HIGH}"
       echo "   Medium:   ${MEDIUM}"
@@ -53,7 +58,7 @@ variables:
 
       # Génère un rapport Markdown
       cat > security-report-${TARGET}.md <<EOF
-      # 🔒 Security Audit Report
+      # Security Audit Report
 
       **Image**: \`${DOCKERHUB_IMAGE}:${IMAGE_TAG}\`
       **Scan Date**: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
@@ -63,16 +68,16 @@ variables:
 
       | Severity | Count |
       |----------|-------|
-      | 🔴 Critical | ${CRITICAL} |
-      | 🟠 High | ${HIGH} |
-      | 🟡 Medium | ${MEDIUM} |
+      | Critical | ${CRITICAL} |
+      | High | ${HIGH} |
+      | Medium | ${MEDIUM} |
 
       ## Action Required
 
       EOF
 
       if [ "${CRITICAL}" -gt 0 ]; then
-        echo "**🚨 CRITICAL vulnerabilities detected - immediate action required**" >> security-report-${TARGET}.md
+        echo "**CRITICAL vulnerabilities detected - immediate action required**" >> security-report-${TARGET}.md
         echo "" >> security-report-${TARGET}.md
         echo "\`\`\`" >> security-report-${TARGET}.md
         cat trivy-summary-${TARGET}.txt >> security-report-${TARGET}.md
@@ -81,13 +86,13 @@ variables:
         # Créer une issue GitLab automatiquement (optionnel)
         # curl --request POST --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
         #   "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/issues" \
-        #   --form "title=🔒 Critical vulnerabilities in ${IMAGE_TAG}" \
+        #   --form "title=Critical vulnerabilities in ${IMAGE_TAG}" \
         #   --form "description=$(cat security-report-${TARGET}.md)"
 
       elif [ "${HIGH}" -gt 10 ]; then
-        echo "**⚠️ High number of HIGH vulnerabilities - review recommended**" >> security-report-${TARGET}.md
+        echo "**High number of HIGH vulnerabilities - review recommended**" >> security-report-${TARGET}.md
       else
-        echo "✅ No critical issues detected" >> security-report-${TARGET}.md
+        echo "No critical issues detected" >> security-report-${TARGET}.md
       fi
 
       cat security-report-${TARGET}.md
@@ -121,11 +126,10 @@ audit:latest-test:
     TARGET: test
     IMAGE_TAG: latest-test
 
-# ================================
 # SCHEDULED VERSION CHECK
-# ================================
+# ================
 # Compares the Node.js base image version pinned in the Dockerfile
-# against the latest upstream LTS release. Report only — no automatic
+# against the latest upstream LTS release. Report only - no automatic
 # bump. Runs on the same schedule as the security audit above.
 
 version:check:
@@ -136,7 +140,7 @@ version:check:
   script:
     - |
       echo "━━━━━━━━━━━━━━━━"
-      echo "📦 Version Check: Node.js base image"
+      echo "Version Check: Node.js base image"
       echo "━━━━━━━━━━━━━━━━"
       echo ""
 
@@ -157,16 +161,16 @@ version:check:
         fi
       }
 
-      # Node.js major version — compared against the current upstream LTS line.
-      CURRENT_NODE=$(grep -oE 'ARG NODE_VERSION=[0-9]+' Dockerfile | head -n1 | cut -d= -f2)
+      # Node.js major version - compared against the current upstream LTS line.
+      CURRENT_NODE=$(grep -oE 'ARG NODE_VERSION=[0-9.]+' Dockerfile | head -n1 | cut -d= -f2 | cut -d. -f1)
       LATEST_LTS=$(curl -sf --max-time 10 "https://nodejs.org/dist/index.json" | jq -r '[.[] | select(.lts != false)][0].version' | sed 's/^v//' | cut -d. -f1)
       report_row "node (LTS)" "${CURRENT_NODE}" "${LATEST_LTS}"
 
       echo "" | tee -a "${REPORT}"
       if [ "${HAS_UPDATE}" -eq 1 ]; then
-        echo "⚠️  Update(s) available — review before bumping manually" | tee -a "${REPORT}"
+        echo " Update(s) available - review before bumping manually" | tee -a "${REPORT}"
       else
-        echo "✅ Everything up to date" | tee -a "${REPORT}"
+        echo "Everything up to date" | tee -a "${REPORT}"
       fi
   artifacts:
     paths:
@@ -177,11 +181,10 @@ version:check:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
 
-# ================================
 # SCHEDULED FRESHNESS CHECK
-# ================================
-# Follows the upstream base image (scripts/freshness-check.sh): alert and issue
-# for every new upstream version, and with AUTO_REBUILD=true a signed patch tag
+# ================
+# Follows the upstream base image (tools/zairakai/.gitlab/scripts/freshness-check.sh, from the tooling submodule): alert and issue
+# for every new upstream version, and with AUTO_REBUILD=true a signed tag (the upstream version)
 # once the cooldown is over. Uses the group variables GITLAB_TOKEN,
 # GPG_PRIVATE_KEY_B64, RELEASE_SIGNER_NAME and RELEASE_SIGNER_EMAIL, and
 # NTFY_URL for the alert.
@@ -192,6 +195,7 @@ freshness:check:
   needs:
     - audit:latest-prod
   variables:
+    GIT_SUBMODULE_STRATEGY: normal
     VERSION_ENV: "NODE_VERSION"
     PUBLISHED_IMAGE: "${DOCKERHUB_IMAGE}:latest"
     AUDIT_JSON: "trivy-audit-prod.json"
@@ -205,6 +209,6 @@ freshness:check:
       mv /tmp/crane /usr/local/bin/crane
       chmod +x /usr/local/bin/crane
   script:
-    - bash scripts/freshness-check.sh
+    - bash tools/zairakai/.gitlab/scripts/freshness-check.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
