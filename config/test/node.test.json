@@ -4,7 +4,7 @@
   "description": "Testing Node.js configuration",
   "environment": "test",
   "node": {
-    "version": "22",
+    "version": "24",
     "options": {
       "max-old-space-size": 2048,
       "use-strict": true,

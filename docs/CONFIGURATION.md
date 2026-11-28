@@ -74,14 +74,3 @@ make validate
 # Validation, quality checks and tests
 make ci-local
 ```
-
-## Known Differences
-
-<details>
-<summary>The `node.version` field</summary>
-
-The three JSON files carry `"version": "22"` in their `node` section, while the
-image is built on Node.js 24 (`NODE_VERSION` in the Dockerfile). The field is
-informative: nothing in the image reads it.
-
-</details>
