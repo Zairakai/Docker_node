@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ================================
 # Configuration Validation Script
-# ================================
+# ================
 
 echo "━━━━━━━━━━━━━━━━"
-echo "🔧 Configuration Files Validation"
+echo "Configuration Files Validation"
 echo "━━━━━━━━━━━━━━━━"
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,21 +16,22 @@ validate_file() {
   local description="$2"
 
   if [[ ! -f "$file" ]]; then
-    echo "  ❌ File not found: $file"
+    echo "  File not found: $file"
     ((ERROR_COUNT++))
     return 1
   fi
 
   if [[ "$file" == *.json ]]; then
-    if node -e "JSON.parse(require('fs').readFileSync('${file}', 'utf8'))" 2>/dev/null; then
-      echo "  - ✅ $description"
+    if node -e "JSON.parse(require('fs').readFileSync('${file}', 'utf8'))" \
+      2>/dev/null; then
+      echo "  - $description"
     else
-      echo "  - ❌ Invalid JSON: $description"
+      echo "  - Invalid JSON: $description"
       ((ERROR_COUNT++))
       return 1
     fi
   else
-    echo "  - ✅ $description"
+    echo "  - $description"
   fi
 }
 
@@ -41,9 +41,9 @@ check_setting() {
   local description="$3"
 
   if grep -q "$pattern" "$file"; then
-    echo "  - ✅ $description"
+    echo "  - $description"
   else
-    echo "  - ❌ Missing: $description"
+    echo "  - Missing: $description"
     ((ERROR_COUNT++))
   fi
 }
@@ -56,9 +56,12 @@ validate_file "$PROJECT_ROOT/config/prod/node.prod.json" "node.prod.json"
 
 echo ""
 echo "Production Security Settings:"
-check_setting "$PROJECT_ROOT/config/prod/npm.conf" "strict-ssl=true" "Strict SSL enabled"
-check_setting "$PROJECT_ROOT/config/prod/npm.conf" "production=true" "Production mode set"
-check_setting "$PROJECT_ROOT/config/prod/npm.conf" "audit-level=moderate" "Audit level configured"
+check_setting "$PROJECT_ROOT/config/prod/npm.conf" "strict-ssl=true" \
+  "Strict SSL enabled"
+check_setting "$PROJECT_ROOT/config/prod/npm.conf" "production=true" \
+  "Production mode set"
+check_setting "$PROJECT_ROOT/config/prod/npm.conf" "audit-level=moderate" \
+  "Audit level configured"
 
 # Development configuration
 echo ""
@@ -67,7 +70,8 @@ validate_file "$PROJECT_ROOT/config/dev/node.dev.json" "node.dev.json"
 
 echo ""
 echo "Development Settings:"
-check_setting "$PROJECT_ROOT/config/dev/node.dev.json" '"environment": "development"' "Development environment"
+check_setting "$PROJECT_ROOT/config/dev/node.dev.json" \
+  '"environment": "development"' "Development environment"
 
 # Test configuration
 echo ""
@@ -76,7 +80,8 @@ validate_file "$PROJECT_ROOT/config/test/node.test.json" "node.test.json"
 
 echo ""
 echo "Test Settings:"
-check_setting "$PROJECT_ROOT/config/test/node.test.json" '"environment": "test"' "Test environment"
+check_setting "$PROJECT_ROOT/config/test/node.test.json" \
+  '"environment": "test"' "Test environment"
 
 # Scripts
 echo ""
@@ -88,23 +93,23 @@ for script in \
     "$PROJECT_ROOT/scripts/healthcheck-dev.sh" \
     "$PROJECT_ROOT/scripts/healthcheck-test.sh"; do
   if [[ -f "$script" ]] && [[ -x "$script" ]]; then
-    echo "  - ✅ $(basename "$script") (executable)"
+    echo "  - $(basename "$script") (executable)"
   elif [[ -f "$script" ]]; then
-    echo "  - ❌ $(basename "$script") (not executable)"
+    echo "  - $(basename "$script") (not executable)"
     ((ERROR_COUNT++))
   else
-    echo "  - ❌ $(basename "$script") (missing)"
+    echo "  - $(basename "$script") (missing)"
     ((ERROR_COUNT++))
   fi
 done
 
 echo ""
 if [[ "$ERROR_COUNT" -eq 0 ]]; then
-  echo "🎉 All configuration files passed validation"
+  echo "All configuration files passed validation"
   echo "━━━━━━━━━━━━━━━━"
   exit 0
 else
-  echo "❌ Validation failed with $ERROR_COUNT error(s)"
+  echo "Validation failed with $ERROR_COUNT error(s)"
   echo "━━━━━━━━━━━━━━━━"
   exit 1
 fi

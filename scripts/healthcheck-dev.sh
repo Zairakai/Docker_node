@@ -21,8 +21,8 @@ log_error() { echo -e "${RED}[DEV-HEALTH]${NC} $1" >&2; }
 log_step() { echo -e "${BLUE}[DEV-HEALTH]${NC} $1"; }
 
 increment_check() { CHECKS_TOTAL=$((CHECKS_TOTAL + 1)); }
-pass_check() { CHECKS_PASSED=$((CHECKS_PASSED + 1)); log_info "✓ $1"; }
-fail_check() { EXIT_CODE=1; log_error "✗ $1"; }
+pass_check() { CHECKS_PASSED=$((CHECKS_PASSED + 1)); log_info "$1"; }
+fail_check() { EXIT_CODE=1; log_error "$1"; }
 
 run_base_health_check() {
   log_step "Running base health check..."
@@ -46,7 +46,8 @@ check_development_tools() {
   increment_check
   if command -v tsc >/dev/null 2>&1; then
     local ts_version
-    ts_version=$(tsc --version 2>/dev/null | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "")
+    ts_version=$(tsc --version 2>/dev/null \
+      | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "")
     pass_check "TypeScript (${ts_version:-unknown})"
   else
     fail_check "TypeScript not installed"
@@ -82,7 +83,9 @@ check_development_config() {
   increment_check
   if [ -f "/usr/local/etc/node-config.json" ]; then
     if node -e "
-      const config = JSON.parse(require('fs').readFileSync('/usr/local/etc/node-config.json', 'utf8'));
+      const fs = require('fs');
+      const config = JSON.parse(
+        fs.readFileSync('/usr/local/etc/node-config.json', 'utf8'));
       if (config.environment !== 'development') process.exit(1);
     " 2>/dev/null; then
       pass_check "Development node-config.json is valid"
@@ -97,7 +100,8 @@ check_development_config() {
   if [ "${NODE_ENV:-}" = "development" ]; then
     pass_check "NODE_ENV=development"
   else
-    fail_check "NODE_ENV is not set to development (current: ${NODE_ENV:-unset})"
+    fail_check \
+      "NODE_ENV is not set to development (current: ${NODE_ENV:-unset})"
   fi
 }
 
@@ -107,7 +111,8 @@ check_build_tools() {
   increment_check
   if command -v git >/dev/null 2>&1; then
     local git_version
-    git_version=$(git --version 2>/dev/null | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "")
+    git_version=$(git --version 2>/dev/null \
+      | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "")
     pass_check "git (${git_version:-unknown})"
   else
     fail_check "git not available"
@@ -123,7 +128,8 @@ check_build_tools() {
   increment_check
   if command -v python3 >/dev/null 2>&1; then
     local python_version
-    python_version=$(python3 --version 2>&1 | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "")
+    python_version=$(python3 --version 2>&1 \
+      | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "")
     pass_check "python3 (${python_version:-unknown})"
   else
     fail_check "python3 not available"
@@ -164,7 +170,8 @@ perform_development_health_check() {
   if [ "$EXIT_CODE" -eq 0 ] && [ "$BASE_HEALTH_PASSED" = true ]; then
     log_info "Overall status: HEALTHY (Development Ready)"
   else
-    log_error "Overall status: UNHEALTHY ($((CHECKS_TOTAL - CHECKS_PASSED)) check(s) failed)"
+    log_error "Overall status: UNHEALTHY" \
+      "($((CHECKS_TOTAL - CHECKS_PASSED)) check(s) failed)"
   fi
 
   return "$EXIT_CODE"
