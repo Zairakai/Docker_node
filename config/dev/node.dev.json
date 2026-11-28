@@ -4,7 +4,7 @@
   "description": "Development Node.js configuration",
   "environment": "development",
   "node": {
-    "version": "22",
+    "version": "24",
     "options": {
       "max-old-space-size": 1024,
       "use-strict": true,

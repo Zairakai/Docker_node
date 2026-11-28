@@ -43,12 +43,12 @@ increment_check() {
 
 pass_check() {
   CHECKS_PASSED=$((CHECKS_PASSED + 1))
-  log_info "✓ $1"
+  log_info "$1"
 }
 
 fail_check() {
   EXIT_CODE=1
-  log_error "✗ $1"
+  log_error "$1"
 }
 
 # Basic system checks
@@ -129,7 +129,8 @@ check_nodejs_installation() {
 
   # Test Node.js execution
   increment_check
-  if echo "console.log('health-check')" | node 2>/dev/null | grep -q "health-check"; then
+  if echo "console.log('health-check')" | node 2>/dev/null | grep -q \
+    "health-check"; then
     pass_check "Node.js execution test passed"
   else
     fail_check "Node.js execution test failed"
@@ -161,7 +162,10 @@ check_configuration() {
   # Check Node.js configuration
   increment_check
   if [ -f "/usr/local/etc/node-config.json" ]; then
-    if node -e "JSON.parse(require('fs').readFileSync('/usr/local/etc/node-config.json', 'utf8'))" 2>/dev/null; then
+    if node -e \
+      "JSON.parse(require('fs').readFileSync(
+        '/usr/local/etc/node-config.json', 'utf8'))" \
+      2>/dev/null; then
       pass_check "Node.js configuration file is valid"
     else
       fail_check "Node.js configuration file is invalid JSON"
@@ -171,7 +175,7 @@ check_configuration() {
   fi
 
   # Check npm configuration
-  # /etc/npmrc is not where this image keeps npm config — npm itself reports
+  # /etc/npmrc is not where this image keeps npm config - npm itself reports
   # the real path via `config get userconfig`/`globalconfig` (typically
   # ~/.npmrc for a non-root node user). Ask npm instead of hardcoding a path
   # that never existed here, which made this check permanently fail despite
@@ -186,7 +190,8 @@ check_configuration() {
     if [ -n "$npmrc_path" ] && [ -f "$npmrc_path" ]; then
       pass_check "npm configuration file exists ($npmrc_path)"
     else
-      fail_check "npm configuration file not found (checked userconfig and globalconfig)"
+      fail_check \
+    "npm configuration file not found (checked userconfig and globalconfig)"
     fi
   fi
 
@@ -236,7 +241,9 @@ check_application() {
   # Check if package.json exists and is valid
   increment_check
   if [ -f "/app/package.json" ]; then
-    if node -e "JSON.parse(require('fs').readFileSync('/app/package.json', 'utf8'))" 2>/dev/null; then
+    if node -e \
+      "JSON.parse(require('fs').readFileSync('/app/package.json', 'utf8'))" \
+      2>/dev/null; then
       pass_check "package.json is valid"
 
       # Check if dependencies are installed in production
@@ -257,7 +264,8 @@ check_application() {
     fi
   else
     log_info "No package.json found (not an application container)"
-    CHECKS_PASSED=$((CHECKS_PASSED + 2)) # Skip package.json and dependency checks
+    CHECKS_PASSED=$((CHECKS_PASSED + 2)) # Skip package.json and dependency \
+      checks
   fi
 }
 

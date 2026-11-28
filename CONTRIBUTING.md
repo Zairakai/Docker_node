@@ -2,7 +2,7 @@
 
 Thanks for contributing!
 
-## 🚀 Quick Start
+## Quick Start
 
 ```bash
 # 1. Fork & clone
@@ -27,7 +27,7 @@ git push origin feature/your-feature
 
 ---
 
-## ✅ Requirements
+## Requirements
 
 ### Shell Scripts
 
@@ -50,7 +50,7 @@ git push origin feature/your-feature
 
 ---
 
-## 🧪 Adding Tests
+## Adding Tests
 
 ```bash
 # tests/unit/05-my-feature.bats
@@ -71,7 +71,7 @@ Run: `bats tests/unit/05-my-feature.bats`
 
 ---
 
-## 📜 Shell Script Template
+## Shell Script Template
 
 ```bash
 #!/usr/bin/env bash
@@ -82,23 +82,23 @@ Run: `bats tests/unit/05-my-feature.bats`
 set -euo pipefail
 
 echo "━━━━━━━━━━━━━━━━"
-echo "🎯 Script Title"
+echo "Script Title"
 echo "━━━━━━━━━━━━━━━━"
 echo ""
 
 echo "→ Doing something..."
 # Implementation
-echo "  ✅ Done"
+echo "  Done"
 echo ""
 
-echo "✅ Script completed successfully"
+echo "Script completed successfully"
 ```
 
 **Validate**: `shellcheck scripts/my-script.sh`
 
 ---
 
-## 🔍 Validation
+## Validation
 
 ```bash
 make quality    # ShellCheck + Markdownlint + Hadolint
@@ -108,7 +108,7 @@ make ci-full    # Complete validation
 
 ---
 
-## 📝 Commit Format
+## Commit Format
 
 We use [Conventional Commits](https://conventionalcommits.org/):
 
@@ -134,7 +134,7 @@ chore(deps): update dependencies
 
 ---
 
-## 🔄 Review Process
+## Review Process
 
 1. **Automated Checks** - GitLab CI validates code
 2. **Manual Review** - Maintainer reviews changes
@@ -144,7 +144,7 @@ chore(deps): update dependencies
 
 ---
 
-## 📚 Links
+## Links
 
 - [Contributing][contributing]
 - [Releases][releases]
@@ -158,7 +158,7 @@ chore(deps): update dependencies
 
 ---
 
-**Made with ❤️ by [Zairakai][ecosystem]**
+**Made with by [Zairakai][ecosystem]**
 
 <!-- Reference Links -->
 [license-badge]: https://img.shields.io/badge/license-MIT-blue.svg

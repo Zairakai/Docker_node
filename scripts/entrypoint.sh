@@ -16,7 +16,8 @@ log_info() {
 }
 
 log_warn() {
-  printf "${YELLOW}[WARN]${NC} %s - %s\n" "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >&2
+  printf "${YELLOW}[WARN]${NC} %s - %s\n" "$(date '+%Y-%m-%d %H:%M:%S')" "$1" \
+    >&2
 }
 
 log_error() {

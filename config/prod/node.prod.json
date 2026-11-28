@@ -4,7 +4,7 @@
   "description": "Production Node.js configuration",
   "environment": "production",
   "node": {
-    "version": "22",
+    "version": "24",
     "options": {
       "max-old-space-size": 512,
       "optimize-for-size": true,

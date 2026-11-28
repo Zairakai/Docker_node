@@ -3,9 +3,8 @@
 bats_require_minimum_version 1.5.0
 load "../helpers/common"
 
-# =============================================================================
-# Configuration files — existence and content validation
-# =============================================================================
+# Configuration files - existence and content validation
+# ================
 
 @test "config/prod/ directory exists" {
   assert_dir_exists "${PROJECT_ROOT}/config/prod"
@@ -39,12 +38,15 @@ load "../helpers/common"
 
 @test "config/prod/node.prod.json is valid JSON" {
   skip_if_no_node
-  run node -e "JSON.parse(require('fs').readFileSync('${PROJECT_ROOT}/config/prod/node.prod.json', 'utf8'))"
+  run node -e \
+    "JSON.parse(require('fs').readFileSync(
+      '${PROJECT_ROOT}/config/prod/node.prod.json', 'utf8'))"
   [ "$status" -eq 0 ]
 }
 
 @test "config/prod/node.prod.json has production environment" {
-  run grep -q '"environment": "production"' "${PROJECT_ROOT}/config/prod/node.prod.json"
+  run grep -q '"environment": "production"' \
+    "${PROJECT_ROOT}/config/prod/node.prod.json"
   [ "$status" -eq 0 ]
 }
 
@@ -54,12 +56,15 @@ load "../helpers/common"
 
 @test "config/dev/node.dev.json is valid JSON" {
   skip_if_no_node
-  run node -e "JSON.parse(require('fs').readFileSync('${PROJECT_ROOT}/config/dev/node.dev.json', 'utf8'))"
+  run node -e \
+    "JSON.parse(require('fs').readFileSync(
+      '${PROJECT_ROOT}/config/dev/node.dev.json', 'utf8'))"
   [ "$status" -eq 0 ]
 }
 
 @test "config/dev/node.dev.json has development environment" {
-  run grep -q '"environment": "development"' "${PROJECT_ROOT}/config/dev/node.dev.json"
+  run grep -q '"environment": "development"' \
+    "${PROJECT_ROOT}/config/dev/node.dev.json"
   [ "$status" -eq 0 ]
 }
 
@@ -69,12 +74,15 @@ load "../helpers/common"
 
 @test "config/test/node.test.json is valid JSON" {
   skip_if_no_node
-  run node -e "JSON.parse(require('fs').readFileSync('${PROJECT_ROOT}/config/test/node.test.json', 'utf8'))"
+  run node -e \
+    "JSON.parse(require('fs').readFileSync(
+      '${PROJECT_ROOT}/config/test/node.test.json', 'utf8'))"
   [ "$status" -eq 0 ]
 }
 
 @test "config/test/node.test.json has test environment" {
-  run grep -q '"environment": "test"' "${PROJECT_ROOT}/config/test/node.test.json"
+  run grep -q '"environment": "test"' \
+    "${PROJECT_ROOT}/config/test/node.test.json"
   [ "$status" -eq 0 ]
 }
 
