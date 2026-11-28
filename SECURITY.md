@@ -1,6 +1,6 @@
 # Security Policy
 
-## 🔒 Reporting Vulnerabilities
+## Reporting Vulnerabilities
 
 **Preferred channels** (in order):
 
@@ -18,26 +18,26 @@
 
 ---
 
-## 🛡️ Security Features
+## Security Features
 
 ### Runtime Security
 
-- ✅ **Non-root execution** - Runs as non-privileged user
-- ✅ **Alpine Linux** - Minimal attack surface
-- ✅ **No unnecessary packages** - Production image is minimal
-- ✅ **Healthchecks** - Validates environment on startup
-- ✅ **Read-only compatible** - Works with read-only root filesystem
+- **Non-root execution** - Runs as non-privileged user
+- **Alpine Linux** - Minimal attack surface
+- **No unnecessary packages** - Production image is minimal
+- **Healthchecks** - Validates environment on startup
+- **Read-only compatible** - Works with read-only root filesystem
 
 ### Build Security
 
-- ✅ **Multi-stage builds** - Optimized layers, minimal final image
-- ✅ **Official base images** - Trusted sources only
-- ✅ **No hardcoded secrets** - All credentials via environment variables
-- ✅ **Vulnerability scanning** - Automated on every build
+- **Multi-stage builds** - Optimized layers, minimal final image
+- **Official base images** - Trusted sources only
+- **No hardcoded secrets** - All credentials via environment variables
+- **Vulnerability scanning** - Automated on every build
 
 ---
 
-## 🔍 CI/CD Security Scanning
+## CI/CD Security Scanning
 
 Every commit is automatically scanned for:
 
@@ -50,13 +50,13 @@ Every commit is automatically scanned for:
 
 | Severity | Action |
 | -------- | ------ |
-| **CRITICAL** | ❌ Pipeline fails |
-| **HIGH** | ⚠️ Manual review required |
-| **MEDIUM/LOW** | ℹ️ Warning only |
+| **CRITICAL** | Pipeline fails |
+| **HIGH** | Manual review required |
+| **MEDIUM/LOW** | ℹWarning only |
 
 ---
 
-## ⏱️ Response Timeline
+## ⏱Response Timeline
 
 | Severity | Acknowledgment | Fix Target |
 | -------- | -------------- | ---------- |
@@ -67,7 +67,7 @@ Every commit is automatically scanned for:
 
 ---
 
-## 🔧 Security Best Practices
+## Security Best Practices
 
 ### Using Securely
 
@@ -97,7 +97,7 @@ services:
 
 ---
 
-## 📋 Compliance Standards
+## Compliance Standards
 
 - **OWASP Top 10** - Vulnerability prevention
 - **CIS Docker Benchmark** - Container security
@@ -106,7 +106,7 @@ services:
 
 ---
 
-## 🔄 Security Updates
+## Security Updates
 
 - **Vulnerability Database**: Auto-updated by GitLab scanners
 - **Security Policies**: Reviewed quarterly
@@ -115,7 +115,7 @@ services:
 
 ---
 
-## 📚 Links
+## Links
 
 - [Contributing][contributing]
 - [Releases][releases]
@@ -129,7 +129,7 @@ services:
 
 ---
 
-**Made with ❤️ by [Zairakai][ecosystem]**
+**Made with by [Zairakai][ecosystem]**
 
 <!-- Reference Links -->
 [license-badge]: https://img.shields.io/badge/license-MIT-blue.svg
