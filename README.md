@@ -35,14 +35,15 @@ Production-ready Node.js 24 images with multi-stage builds for production, devel
 - TypeScript toolchain (`tsc`, `ts-node`)
 - Hot reload with `nodemon`
 - Process manager with `pm2`
-- Build tools: git, openssh-client, make, g++, build-base, python3, curl, unzip, vim, jq, gnupg
+- Build tools: git, openssh-client, make, g++, build-base, python3, curl, unzip, vim, jq, gnupg, shellcheck
 - `markdownlint-cli2` for Markdown checks
 - Ports `9229` (debug) and `24678` exposed
 - `typedoc` - auto-generated API docs from TypeScript source
 
 ### Test Stage (`test`)
 
-- All development features
+- All production features
+- Git, jq and ShellCheck
 - Vitest with coverage tooling (`@vitest/coverage-v8`, `c8`)
 - Pre-created `~/test-results/` and `~/coverage/` directories
 
