@@ -101,6 +101,7 @@ RUN apk add --no-cache \
   vim=9.2.1352-r0 \
   jq=1.8.2-r0 \
   gnupg=2.4.9-r1 \
+  shellcheck=0.11.0-r1 \
   && npm install -g \
   nodemon \
   pm2 \
@@ -131,7 +132,7 @@ CMD ["npm", "run", "dev"]
 
 # STAGE 3: TEST
 # ================
-FROM dev AS test
+FROM base AS test
 
 LABEL stage="test" \
   description="Test Node.js 24 with vitest and coverage"
@@ -142,11 +143,16 @@ ENV BUILD_STAGE=test \
   NODE_ENV=test \
   CI=true
 
-RUN npm install -g \
+# Install the tools of the tests: the stage starts from base, not from dev
+RUN apk add --no-cache \
+  git=2.54.1-r0 \
+  jq=1.8.2-r0 \
+  shellcheck=0.11.0-r1 \
+  && npm install -g \
   vitest \
   @vitest/coverage-v8 \
   c8 \
-  && mkdir -p /home/node/test-results /home/node/coverage \
+  && mkdir -p /home/node/.cache /home/node/.npm /home/node/test-results /home/node/coverage \
   && chown -R node:node /home/node \
   && npm cache clean --force
 
