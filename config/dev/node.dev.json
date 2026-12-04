@@ -7,8 +7,7 @@
     "version": "24",
     "options": {
       "max-old-space-size": 1024,
-      "use-strict": true,
-      "inspect": "0.0.0.0:9229"
+      "use-strict": true
     },
     "flags": [
       "--enable-source-maps",

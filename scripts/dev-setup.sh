@@ -105,7 +105,7 @@ setup_shell_environment() {
   cat > ~/.bashrc << 'EOF'
 export TERM=xterm-256color
 export NODE_ENV=development
-export NODE_OPTIONS="--max-old-space-size=1024 --inspect=0.0.0.0:9229"
+export NODE_OPTIONS="--max-old-space-size=1024"
 export EDITOR=nano
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="./node_modules/.bin:$PATH"
