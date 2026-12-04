@@ -15,7 +15,7 @@ This document explains the configuration files of the Node.js image.
 <details>
 <summary>Development (`config/dev/`)</summary>
 
-- **`node.dev.json`** - Same structure as production, plus the `development` section (hot reload, debugging) and the inspector on `0.0.0.0:9229`
+- **`node.dev.json`** - Same structure as production, plus the `development` section (hot reload, debugging). The inspector is not started by default: run `node --inspect=0.0.0.0:9229` when you need it (port `9229` is exposed)
 
 </details>
 
@@ -33,7 +33,7 @@ This document explains the configuration files of the Node.js image.
 | `environment` | `production` | `development` | `test` |
 | `max-old-space-size` | 512 | 1024 | 2048 |
 | Max workers | 2 | 4 | 8 |
-| Inspector | off | `0.0.0.0:9229` | off |
+| Inspector | off | off (start it with `--inspect`) | off |
 | `--experimental-vm-modules` | no | no | yes |
 | `expose-gc` | no | no | yes |
 | `security.headers` | yes | no | no |

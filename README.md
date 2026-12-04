@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" width="720" alt="Zairakai Node.js 24 Docker Image: lightweight, secure and optimized Node.js images" />
+  <img src="assets/banner.png" width="720" style="display: block; width: 100%; max-width: 720px; margin: 0 auto;" alt="Zairakai Node.js 24 Docker Image: lightweight, secure and optimized Node.js images" />
 </p>
 
 # Zairakai Node.js 24 Docker Image
@@ -271,6 +271,20 @@ make ci-local          # Complete local validation
 - GitLab Secret Detection in CI
 
 See [SECURITY.md](SECURITY.md) for the security policy.
+
+## Statistics
+
+<details>
+<summary>Show the statistics</summary>
+
+<p style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px; max-width: 888px; margin: 0 auto;">
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/projects/docker-node.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Statistics of node" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/docker-node/activity.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Activity of docker-node" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/docker-node/punch-card.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Punch card of docker-node" />
+  <img src="https://gitlab.com/zairakai/gitlab-profile/-/raw/main/assets/charts/projects/docker-node/releases.svg" width="440" style="width: 100%; max-width: 440px; justify-self: center;" alt="Releases of docker-node" />
+</p>
+
+</details>
 
 ## Getting Help
 

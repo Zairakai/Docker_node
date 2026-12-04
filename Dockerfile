@@ -86,7 +86,7 @@ USER root
 ENV BUILD_STAGE=dev \
   NODE_ENV=development \
   NPM_CONFIG_LOGLEVEL=info \
-  NODE_OPTIONS="--max-old-space-size=1024 --inspect=0.0.0.0:9229" \
+  NODE_OPTIONS="--max-old-space-size=1024" \
   CHOKIDAR_USEPOLLING=true
 
 RUN apk add --no-cache \
