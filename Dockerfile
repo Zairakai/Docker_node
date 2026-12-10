@@ -95,7 +95,7 @@ RUN apk add --no-cache \
   curl=8.23.0-r0 \
   unzip=6.0-r16 \
   build-base=0.5-r4 \
-  python3=3.14.10-r2 \
+  python3=3.14.11-r0 \
   make=4.4.1-r4 \
   g++=15.2.0-r5 \
   vim=9.2.1352-r0 \
